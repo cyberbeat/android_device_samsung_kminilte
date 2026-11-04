@@ -171,6 +171,8 @@ on post-fs-data
     setprop wlan.driver.status not_ok
 
 on property:sys.boot_completed=1
+    start dcimscan
+
     # Configure the CPU governor
     write /sys/devices/system/cpu/cpu1/online 1
     write /sys/devices/system/cpu/cpu2/online 1
@@ -627,6 +629,16 @@ service loggy /system/bin/sh /system/vendor/etc/init/hw/loggy.sh
     class main
     user root
     oneshot
+    disabled
+
+# Persistent debug logging to /cache — opt-in only (fills the 295MB
+# /cache partition otherwise, breaking OTA stash space)
+on property:persist.debug.loggy=1
+    start loggy
+
+service dcimscan /system/bin/sh /system/vendor/etc/init/hw/dcimscan.sh
+    user root
+    disabled
 
 # SSWAP
 service sswap /sbin/sswap -s -f 1024

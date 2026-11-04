@@ -44,7 +44,8 @@ PRODUCT_COPY_FILES += \
     $(LOCAL_PATH)/rootdir/etc/init.universal3470.usb.rc:$(TARGET_COPY_OUT_VENDOR)/etc/init/hw/init.universal3470.usb.rc \
     $(LOCAL_PATH)/rootdir/etc/init.wifi.rc:$(TARGET_COPY_OUT_VENDOR)/etc/init/hw/init.wifi.rc \
     $(LOCAL_PATH)/rootdir/etc/ueventd.universal3470.rc:$(TARGET_COPY_OUT_VENDOR)/ueventd.rc \
-    $(LOCAL_PATH)/rootdir/etc/loggy.sh:$(TARGET_COPY_OUT_VENDOR)/etc/init/hw/loggy.sh
+    $(LOCAL_PATH)/rootdir/etc/loggy.sh:$(TARGET_COPY_OUT_VENDOR)/etc/init/hw/loggy.sh \
+    $(LOCAL_PATH)/rootdir/etc/dcimscan.sh:$(TARGET_COPY_OUT_VENDOR)/etc/init/hw/dcimscan.sh
 
 # Audio
 USE_CUSTOM_AUDIO_POLICY := 1
@@ -175,6 +176,20 @@ PRODUCT_DEFAULT_PROPERTY_OVERRIDES += \
 # Doze
 PRODUCT_PACKAGES += \
     SamsungDoze
+
+# WebView ES2-fallback patch (Mali-400 MP4 is GLES2-only; Chromium >=154
+# hard-disables the ES2 fallback on Android -> software raster).
+# NOPs the allow_es_version_fallback branch inside the STORED
+# libwebviewchromium.so of the prebuilt webview.apk. Idempotent and
+# version-agnostic (branch found by producer->consumer scan, see
+# vendor/samsung/kminilte/patches/patch_webview_es2.sh).
+# The build re-signs the apk with
+# the default system cert, so no signing is needed at patch time.
+WV_ES2_PATCH_RC := $(shell python3 vendor/samsung/kminilte/patches/patch_webview_es2.py \
+    external/chromium-webview/prebuilt/arm/webview.apk >/dev/null 2>&1; echo $$?)
+ifneq ($(WV_ES2_PATCH_RC),0)
+$(warning WebView ES2-fallback patch FAILED (rc=$(WV_ES2_PATCH_RC)) - image will ship unpatched WebView!)
+endif
 
 # Inherit from smdk3470-common
 $(call inherit-product, device/samsung/smdk3470-common/smdk3470-common.mk)
