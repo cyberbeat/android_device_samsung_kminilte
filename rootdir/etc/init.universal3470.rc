@@ -567,7 +567,7 @@ service mobicore /system/bin/mcDriverDaemon -r /system/app/FFFFFFFF0000000000000
 service gpsd /system/bin/gpsd -c /system/etc/gps.xml
     class main
     user gps
-    group system inet net_raw
+    group system inet net_raw wakelock
     ioprio be 0
     setenv LD_PRELOAD /vendor/lib/libgpsd_shim.so
 
