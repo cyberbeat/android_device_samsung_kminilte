@@ -639,6 +639,7 @@ on property:persist.debug.loggy=1
 service dcimscan /system/bin/sh /system/vendor/etc/init/hw/dcimscan.sh
     user root
     disabled
+    oneshot
 
 # SSWAP
 service sswap /sbin/sswap -s -f 1024

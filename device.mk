@@ -92,10 +92,15 @@ PRODUCT_PACKAGES += \
     android.hardware.ir@1.0-service
 
 # Display
-# Proprietary hwcomposer blob, installed with the query() patch applied to a
-# build-time copy (rule in vendor/samsung/kminilte/Android.mk).
+# hwcomposer.exynos3 is our own hwc2 composer (hardware/samsung_slsi-cm/
+# exynos3470/libhwc2) — primary composer, found via ro.board.platform=exynos3.
+# hwcomposer.exynos3470 is the proprietary hwc1 blob with the query() patch
+# applied to a build-time copy (rule in vendor/samsung/kminilte/Android.mk);
+# it ships as inert fallback — the HAL loader only picks it up (via
+# ro.arch=exynos3470) when hwcomposer.exynos3.so is absent.
 PRODUCT_PACKAGES += \
-    hwcomposer.exynos3
+    hwcomposer.exynos3 \
+    hwcomposer.exynos3470
 
 # Sensors
 PRODUCT_PACKAGES += \

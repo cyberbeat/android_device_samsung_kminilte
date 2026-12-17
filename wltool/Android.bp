@@ -1,0 +1,9 @@
+cc_binary {
+    name: "wlq",
+    vendor: true,
+    srcs: ["wlq.c"],
+    cflags: [
+        "-Wall",
+        "-Werror",
+    ],
+}

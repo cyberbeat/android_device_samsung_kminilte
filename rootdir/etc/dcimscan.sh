@@ -9,8 +9,9 @@
 #
 # inotifyd watches DCIM and all subdirs existing at service start and
 # triggers a MediaScanner pass on each new/closed file. When a new subdir
-# appears, the watcher kills itself; init restarts the non-oneshot
-# service with a fresh watch list including the new dir.
+# appears, its current contents are scanned once; the watcher stays dead
+# until reboot (oneshot service, no init restart) — dirs created later
+# aren't watched, an acceptable trade-off vs. init restart loops.
 
 AM=/system/bin/am
 DCIM=/sdcard/DCIM
@@ -27,6 +28,13 @@ if [ $# -gt 0 ]; then
         kill $PPID 2>/dev/null || pkill -f "inotifyd.*$0"
         exit 0
     fi
+    if [ ! -e "$target" ]; then
+        # 'd'/'y' (delete/moved out): scanning the vanished path does
+        # nothing — MediaStore prunes stale rows only when the PARENT
+        # directory is rescanned
+        $AM broadcast -a $SCAN_INTENT -d "file://$2" >/dev/null 2>&1
+        exit 0
+    fi
     # 'n' (create) can fire mid-write; give the writer a moment
     sleep 1
     $AM broadcast -a $SCAN_INTENT -d "file://$target" >/dev/null 2>&1
@@ -34,8 +42,14 @@ if [ $# -gt 0 ]; then
 fi
 
 # daemon mode: watch DCIM + existing subdirs (inotifyd is non-recursive)
+# DCIM may not exist yet (fresh data wipe / before the first photo is
+# saved): just exit — the service is oneshot, so init won't restart us
+# (restarting would crash-loop since inotifyd exits instantly with no
+# watches). Media files appear in MediaStore via the app's own scan
+# anyway; the watcher is only a fallback for path-written media.
+[ -d "$DCIM" ] || exit 0
 set --
 for d in "$DCIM" "$DCIM"/*/; do
-    [ -d "$d" ] && set -- "$@" "${d%/}:wmn"
+    [ -d "$d" ] && set -- "$@" "${d%/}:wmndy"
 done
 exec /system/bin/inotifyd "$0" "$@"
